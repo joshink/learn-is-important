@@ -5,7 +5,7 @@
   spelling.py show WORD...     print prompts that use these words
   spelling.py build [--open]   build index.html from lessons.json
 
-Reads Claude Code, Codex and OpenCode prompts. Files go in ~/.claude/spelling-coach; nothing leaves this computer.
+Reads Claude Code, Codex and OpenCode prompts. Files go in ~/.claude/learn-is-important; nothing leaves this computer.
 """
 
 import argparse
@@ -21,7 +21,7 @@ import sys
 import webbrowser
 
 CLAUDE = os.environ.get("CLAUDE_CONFIG_DIR") or "~/.claude"
-DIR = os.path.expanduser(os.path.join(CLAUDE, "spelling-coach"))
+DIR = os.path.expanduser(os.path.join(CLAUDE, "learn-is-important"))
 SKILL = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 

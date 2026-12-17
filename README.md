@@ -13,14 +13,14 @@ This is a skill for Claude Code. It reads the prompts you typed to Claude Code, 
 You need Python 3.9 or later. It runs on macOS, Linux and Windows.
 
 ```sh
-git clone https://github.com/joshink/learn-is-important ~/.claude/skills/spelling-coach
+git clone https://github.com/joshink/learn-is-important ~/.claude/skills/learn-is-important
 ```
 
-In Windows PowerShell, clone it to `$HOME\.claude\skills\spelling-coach`.
+In Windows PowerShell, clone it to `$HOME\.claude\skills\learn-is-important`.
 
 ## Use
 
-Ask Claude Code "which words do I misspell?" or run `/spelling-coach`. It:
+Ask Claude Code "which words do I misspell?" or run `/learn-is-important`. It:
 
 1. scans your prompts
 2. picks the words worth learning
@@ -29,7 +29,7 @@ Ask Claude Code "which words do I misspell?" or run `/spelling-coach`. It:
 
 Ask again later to refresh the page. Your practice progress is kept.
 
-Everything runs on your computer, and its files live in `~/.claude/spelling-coach`. The page holds words, counts and what Claude wrote for them, never your prompts. It's a single file, so you can send it to someone.
+Everything runs on your computer, and its files live in `~/.claude/learn-is-important`. The page holds words, counts and what Claude wrote for them, never your prompts. It's a single file, so you can send it to someone.
 
 ## License
 

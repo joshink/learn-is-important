@@ -1,14 +1,14 @@
 ---
-name: spelling-coach
+name: learn-is-important
 description: Finds the words the user keeps misspelling in the prompts they typed to coding agents (Claude Code, Codex and OpenCode on this computer) and builds a page that teaches them, with the tricky letters highlighted, a memory hook for each word and a practice mode that says each word and has them type it. Use when the user asks which words they misspell or can't spell, wants to work on their spelling, wants a spelling list, quiz or flashcards from their own writing, or asks to refresh their spelling page.
 compatibility: Python 3.9 or later, on macOS, Linux or Windows. Nothing else to install.
 ---
 
-# Spelling coach
+# Learn is important
 
 Find the words the user doesn't know how to spell, not every typo. Someone who types "seperate" on thirty different days doesn't know the word; someone who now and then types "teh" types fast. Most of the work is telling those apart, and skipping what a spell checker flags that isn't a mistake: tech words, names, shorthand.
 
-Run the script from this skill's folder, with `python3` (`python` on Windows). It keeps its files in `~/.claude/spelling-coach`.
+Run the script from this skill's folder, with `python3` (`python` on Windows). It keeps its files in `~/.claude/learn-is-important`.
 
 ## 1. Scan
 
@@ -48,7 +48,7 @@ Group a family into one lesson: seperate, seperately and seperator are one lesso
 
 ## 3. Write lessons.json
 
-Write `~/.claude/spelling-coach/lessons.json`. If it exists, keep its lessons, since practice progress is saved by word: add new words and misspellings, and remove a lesson only if it turns out not to be a spelling problem.
+Write `~/.claude/learn-is-important/lessons.json`. If it exists, keep its lessons, since practice progress is saved by word: add new words and misspellings, and remove a lesson only if it turns out not to be a spelling problem.
 
 ```json
 {
@@ -85,7 +85,7 @@ python3 scripts/spelling.py build --open
 
 Every number on the page comes from the prompts. The build stops on a malformed trap, hook, sentence or syllables: fix `lessons.json` and build again.
 
-The page is `~/.claude/spelling-coach/index.html`, a single file with no outside assets, so it can be shared as it is. **Practice** says each word and shows its sentence with a blank to type it in; three first-try rights in a row mark a word learned. Progress is saved in the browser, so rebuilding keeps it.
+The page is `~/.claude/learn-is-important/index.html`, a single file with no outside assets, so it can be shared as it is. **Practice** says each word and shows its sentence with a blank to type it in; three first-try rights in a row mark a word learned. Progress is saved in the browser, so rebuilding keeps it.
 
 Tell the user how many words made the page, the biggest few with their counts, and that asking again refreshes it without losing progress.
 
