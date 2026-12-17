@@ -192,7 +192,7 @@ def misspellings(candidates, sizes):
     """{word: [(suggestion, edits)]} for the candidates that aren't in the word list.
 
     Suggestions are words within two edits (one for words of four letters or fewer)
-    and splits into two common words (eachother).
+    and splits into two everyday words (eachother).
     """
     wrong = [w for w in candidates if w not in sizes and not (w.endswith("'s") and w[:-2] in sizes)]
     # Two words within two edits of each other still match once up to two letters are taken out of each.
@@ -200,23 +200,22 @@ def misspellings(candidates, sizes):
     for word in wrong:
         for form in shortened(word):
             index[form].append(word)
-    forms = set(index)
     near = collections.defaultdict(set)
     for option, size in sizes.items():
         if size:
-            for form in shortened(option) & forms:
+            for form in shortened(option) & index.keys():
                 for word in index[form]:
                     near[word].add(option)
+
+    def everyday(part):  # SCOWL sizes up to 35
+        return (sizes.get(part) or 99) <= 35 and (len(part) > 1 or part in "ai")
+
     found = {}
     for word in wrong:
         limit = 1 if len(word) <= 4 else 2
-        options = [(option, edits) for option in near[word] if (edits := distance(word, option)) <= limit]
-        for i in range(1, len(word)):
-            parts = word[:i], word[i:]
-            # Sizes up to 35 are everyday words.
-            if all((sizes.get(part) or 99) <= 35 and (len(part) > 1 or part in "ai") for part in parts):
-                options.append((" ".join(parts), 1))
-        found[word] = options
+        close = [(option, edits) for option in near[word] if (edits := distance(word, option)) <= limit]
+        splits = [(f"{word[:i]} {word[i:]}", 1) for i in range(1, len(word)) if everyday(word[:i]) and everyday(word[i:])]
+        found[word] = close + splits
     return found
 
 
@@ -239,18 +238,18 @@ def meant(word, options, counts, sizes):
     A misspelling keeps its first letter (adress is address, not dress). Then the cheapest
     suggestion wins: each edit costs 1, and each letter added or dropped overall costs half
     an edit more (recieve has all of receive's letters), as does a word the user never types.
-    Ties go to the word typed most, then to the more common one.
+    Ties go to the word typed most, then to the more common one, then to the first in the alphabet.
     """
-    def likely(option):
+    def cost(option):
         text, edits = option
         letters = collections.Counter(word)
         letters.subtract(text)
-        cost = edits + (sum(map(abs, letters.values())) + (counts[text] == 0)) / 2
-        return text[0] == word[0], -cost, counts[text], -(sizes.get(text) or 99)
+        return (text[0] != word[0], edits + (sum(map(abs, letters.values())) + (counts[text] == 0)) / 2,
+                -counts[text], sizes.get(text) or 99, text)
 
     if not options:
         return None, []
-    right = max(options, key=likely)[0]
+    right = min(options, key=cost)[0]
     others = sorted((counts[text], text) for text, _ in options if counts[text] and text != right)
     return right, [(text, n) for n, text in reversed(others[-3:])]
 
@@ -270,11 +269,12 @@ def edit(wrong, right):
     """Name the one edit that turns the right spelling into the wrong one, or 'multi'."""
     if len(wrong) == len(right):
         diffs = [i for i, (a, b) in enumerate(zip(wrong, right)) if a != b]
+        i = diffs[0]
         if len(diffs) == 1:
-            a, b = wrong[diffs[0]], right[diffs[0]]
+            a, b = wrong[i], right[i]
             return "vowel" if a in "aeiouy" and b in "aeiouy" else "adjacent_key" if adjacent(a, b) else "substitution"
-        if len(diffs) == 2 and diffs[1] == diffs[0] + 1 and wrong[diffs[0]] == right[diffs[1]] and wrong[diffs[1]] == right[diffs[0]]:
-            return "ie_ei" if right[diffs[0]:diffs[1] + 1] in ("ie", "ei") else "transposition"
+        if diffs == [i, i + 1] and wrong[i:i + 2] == right[i:i + 2][::-1]:
+            return "ie_ei" if right[i:i + 2] in ("ie", "ei") else "transposition"
     elif abs(len(wrong) - len(right)) == 1:
         longer, shorter = (wrong, right) if len(wrong) > len(right) else (right, wrong)
         for i, ch in enumerate(longer):
@@ -296,9 +296,8 @@ def scan(args):
     # A word typed wrong only once is as likely a slip as a gap, so only repeats are checked.
     for word, options in misspellings([w for w, n in counts.items() if n >= 2], sizes).items():
         right, others = meant(word, options, counts, sizes)
-        compound = bool(right) and " " in right
-        right_count = counts[right] if right and not compound else None
-        kind = "unknown" if not right else "compound" if compound else edit(word, right)
+        kind = "unknown" if not right else "compound" if " " in right else edit(word, right)
+        right_count = None if kind in ("unknown", "compound") else counts[right]
         days = len({day(t) for t in times[word] if t})
         share = counts[word] / (counts[word] + (right_count or 0))
         # Misses on many days count most; spelling the word right far more often than wrong points to a slip.
@@ -340,25 +339,21 @@ def build(args):
     problems, notes = [], []
 
     def evidence(entry):
-        """What the logs say about an entry: how often and when each misspelling was typed."""
+        """How often and when the user typed an entry's misspellings; None if never."""
         word = entry["word"]
-        wrong = []
-        for spelling in map(str.lower, entry.get("misspellings", [])):
-            if spelling in times:
-                wrong.append((len(times[spelling]), spelling))
-            else:
-                notes.append(f"{word}: dropped {spelling}, which isn't in your prompts")
+        spellings = [s.lower() for s in entry.get("misspellings", [])]
+        notes.extend(f"{word}: dropped {s}, which isn't in your prompts" for s in spellings if s not in times)
+        wrong = sorted((s for s in spellings if s in times), key=lambda s: (len(times[s]), s), reverse=True)
         if not wrong:
             notes.append(f"{word}: left out, none of its misspellings are in your prompts")
             return None
-        wrong.sort(reverse=True)
-        wrong_times = [t for _, spelling in wrong for t in times[spelling] if t]
+        wrong_times = [t for s in wrong for t in times[s] if t]
         last_wrong = max(wrong_times, default=0)
         right = {word.lower(), *map(str.lower, entry.get("right_forms", []))}
         return {
             "word": word,
-            "wrong": [{"spelling": spelling, "count": n} for n, spelling in wrong],
-            "wrong_count": sum(n for n, _ in wrong),
+            "wrong": [{"spelling": s, "count": len(times[s])} for s in wrong],
+            "wrong_count": sum(len(times[s]) for s in wrong),
             "wrong_days": len({day(t) for t in wrong_times}),
             "last_wrong": day(last_wrong),
             "right_since_last_wrong": sum(t > last_wrong for form in right for t in times.get(form, [])),
@@ -417,16 +412,13 @@ def build(args):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     commands = parser.add_subparsers(dest="command", required=True)
-    commands.add_parser("scan", help="list likely misspellings").set_defaults(run=scan)
-    show_command = commands.add_parser("show", help="print prompts that use these words")
-    show_command.add_argument("words", nargs="+")
-    show_command.set_defaults(run=show)
-    build_command = commands.add_parser("build", help="build the page from lessons.json")
-    build_command.add_argument("--open", action="store_true", help="open it in the browser")
-    build_command.set_defaults(run=build)
+    commands.add_parser("scan", help="list likely misspellings")
+    commands.add_parser("show", help="print prompts that use these words").add_argument("words", nargs="+")
+    commands.add_parser("build", help="build the page from lessons.json").add_argument(
+        "--open", action="store_true", help="open it in the browser")
     args = parser.parse_args()
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # prompts hold any text; Windows pipes default to cp1252
-    args.run(args)
+    {"scan": scan, "show": show, "build": build}[args.command](args)
 
 
 if __name__ == "__main__":

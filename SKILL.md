@@ -16,7 +16,7 @@ Run the script from this skill's folder, with `python3` (`python` on Windows). I
 python3 scripts/spelling.py scan
 ```
 
-It reads only what the user typed (Claude Code's history and session transcripts, Codex's history, OpenCode's database), leaving out code, logs, links, pasted blocks and messages from other agents. Every word typed at least twice is looked up in `assets/words.txt`: about 90,000 English words in American, British, Canadian and Australian spelling, names among them, plus abbreviations and tech words. Each word it lacks gets suggestions: words within two edits, and two words run together. It takes 5 to 15 seconds.
+It reads only what the user typed (Claude Code's history and session transcripts, Codex's history, OpenCode's database), leaving out code, logs, links, pasted blocks and messages from other agents. Every word typed at least twice that isn't in its word list (English in American, British, Canadian and Australian spelling, plus names, abbreviations and tech words) becomes a row, with a guess at the word meant. It takes 5 to 15 seconds.
 
 It writes `candidates.txt`, strongest first:
 
