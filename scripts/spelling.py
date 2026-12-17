@@ -5,7 +5,7 @@
   spelling.py show WORD...     print prompts that use these words
   spelling.py build [--open]   build index.html from lessons.json
 
-Reads Claude Code, Codex and OpenCode prompts. Files go in ~/.claude/spelling-coach; nothing leaves this Mac.
+Reads Claude Code, Codex and OpenCode prompts. Files go in ~/.claude/spelling-coach; nothing leaves this computer.
 """
 
 import argparse
@@ -14,13 +14,14 @@ import datetime as dt
 import glob
 import json
 import os
+import pathlib
 import re
-import shutil
 import sqlite3
-import subprocess
 import sys
+import webbrowser
 
-DIR = os.path.expanduser("~/.claude/spelling-coach")
+CLAUDE = os.environ.get("CLAUDE_CONFIG_DIR") or "~/.claude"
+DIR = os.path.expanduser(os.path.join(CLAUDE, "spelling-coach"))
 SKILL = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
@@ -66,7 +67,7 @@ def transcripts(root):
 
 def opencode(path):
     try:
-        rows = sqlite3.connect(f"file:{path}?immutable=1", uri=True).execute(
+        rows = sqlite3.connect(pathlib.Path(path).as_uri() + "?immutable=1", uri=True).execute(
             "select p.data, p.time_created from part p join message m on m.id = p.message_id"
             " where json_extract(m.data, '$.role') = 'user'").fetchall()
     except sqlite3.Error:
@@ -81,10 +82,10 @@ def opencode(path):
 
 
 SOURCES = [
-    (history, "~/.claude/history.jsonl"),
-    (transcripts, "~/.claude/projects"),
-    (history, "~/.codex/history.jsonl"),
-    (opencode, "~/.local/share/opencode/opencode.db"),
+    (history, os.path.join(CLAUDE, "history.jsonl")),
+    (transcripts, os.path.join(CLAUDE, "projects")),
+    (history, os.path.join(os.environ.get("CODEX_HOME") or "~/.codex", "history.jsonl")),
+    (opencode, os.path.join(os.environ.get("XDG_DATA_HOME") or "~/.local/share", "opencode", "opencode.db")),
 ]
 
 
@@ -168,20 +169,54 @@ def day(ts):
     return dt.datetime.fromtimestamp(ts).strftime("%Y-%m-%d") if ts else None
 
 
-def misspellings(candidates):
-    """{word: suggestions, best first} for the words macOS's spell checker rejects."""
-    binary = os.path.join(DIR, "bin", "spellcheck")
-    source = os.path.join(SKILL, "scripts", "spellcheck.swift")
-    if not os.path.exists(binary) or os.path.getmtime(binary) < os.path.getmtime(source):
-        if not shutil.which("swiftc"):
-            sys.exit("The spell checker needs swiftc: install Xcode's command line tools (xcode-select --install).")
-        os.makedirs(os.path.dirname(binary), exist_ok=True)
-        subprocess.run(["swiftc", "-O", "-o", binary, source], check=True)
-    output = subprocess.run([binary], input="\n".join(candidates), capture_output=True, text=True, check=True).stdout
+def dictionary():
+    """{word: its SCOWL size}, smaller for more common words; None for words never suggested."""
+    sizes, size = {}, None
+    with open(os.path.join(SKILL, "assets", "words.txt"), encoding="utf-8") as handle:
+        for line in handle:
+            line = line.strip()
+            if line.startswith("#"):
+                size = int(line[1:]) if line[1:].strip().isdigit() else None
+            elif line:
+                sizes[line] = size
+    return sizes
+
+
+def shortened(word):
+    """The word with up to two letters taken out."""
+    one = {word[:i] + word[i + 1:] for i in range(len(word))}
+    return {word, *one, *(w[:i] + w[i + 1:] for w in one for i in range(len(w)))}
+
+
+def misspellings(candidates, sizes):
+    """{word: [(suggestion, edits)]} for the candidates that aren't in the word list.
+
+    Suggestions are words within two edits (one for words of four letters or fewer)
+    and splits into two common words (eachother).
+    """
+    wrong = [w for w in candidates if w not in sizes and not (w.endswith("'s") and w[:-2] in sizes)]
+    # Two words within two edits of each other still match once up to two letters are taken out of each.
+    index = collections.defaultdict(list)
+    for word in wrong:
+        for form in shortened(word):
+            index[form].append(word)
+    forms = set(index)
+    near = collections.defaultdict(set)
+    for option, size in sizes.items():
+        if size:
+            for form in shortened(option) & forms:
+                for word in index[form]:
+                    near[word].add(option)
     found = {}
-    for line in output.splitlines():
-        word, suggestions = line.split("\t")
-        found[word] = list(dict.fromkeys(s.lower() for s in suggestions.split("|") if s))
+    for word in wrong:
+        limit = 1 if len(word) <= 4 else 2
+        options = [(option, edits) for option in near[word] if (edits := distance(word, option)) <= limit]
+        for i in range(1, len(word)):
+            parts = word[:i], word[i:]
+            # Sizes up to 35 are everyday words.
+            if all((sizes.get(part) or 99) <= 35 and (len(part) > 1 or part in "ai") for part in parts):
+                options.append((" ".join(parts), 1))
+        found[word] = options
     return found
 
 
@@ -198,21 +233,26 @@ def distance(a, b):
     return previous[-1]
 
 
-def meant(word, suggestions, counts):
-    """The word the user meant, and the close suggestions they type with how often.
+def meant(word, options, counts, sizes):
+    """The word the user meant, and up to three other suggestions they type, most typed first.
 
-    A misspelling keeps its first letter (adress is address, not dress); after that,
-    prefer a word they type, then the closest, then the checker's order.
+    A misspelling keeps its first letter (adress is address, not dress). Then the cheapest
+    suggestion wins: each edit costs 1, and each letter added or dropped overall costs half
+    an edit more (recieve has all of receive's letters), as does a word the user never types.
+    Ties go to the word typed most, then to the more common one.
     """
-    options = []
-    for rank, option in enumerate(suggestions):
-        dist = distance(word, option.replace(" ", "").replace("-", ""))
-        if dist <= 2:
-            used = 0 if " " in option or "-" in option else counts[option]
-            options.append((option[0] == word[0], used > 0, -dist, -rank, used, option))
+    def likely(option):
+        text, edits = option
+        letters = collections.Counter(word)
+        letters.subtract(text)
+        cost = edits + (sum(map(abs, letters.values())) + (counts[text] == 0)) / 2
+        return text[0] == word[0], -cost, counts[text], -(sizes.get(text) or 99)
+
     if not options:
-        return None, {}
-    return max(options)[-1], {option: used for *_, used, option in options if used}
+        return None, []
+    right = max(options, key=likely)[0]
+    others = sorted((counts[text], text) for text, _ in options if counts[text] and text != right)
+    return right, [(text, n) for n, text in reversed(others[-3:])]
 
 
 KEYS = {ch: (row, col) for row, keys in enumerate(["qwertyuiop", "asdfghjkl", "zxcvbnm"]) for col, ch in enumerate(keys)}
@@ -251,24 +291,25 @@ def edit(wrong, right):
 def scan(args):
     times, sources, _ = usage()
     counts = collections.Counter({word: len(ts) for word, ts in times.items()})
+    sizes = dictionary()
     rows = []
     # A word typed wrong only once is as likely a slip as a gap, so only repeats are checked.
-    for word, suggestions in misspellings(sorted(w for w, n in counts.items() if n >= 2)).items():
-        right, others = meant(word, suggestions, counts)
-        compound = bool(right) and (" " in right or "-" in right)
+    for word, options in misspellings([w for w, n in counts.items() if n >= 2], sizes).items():
+        right, others = meant(word, options, counts, sizes)
+        compound = bool(right) and " " in right
         right_count = counts[right] if right and not compound else None
         kind = "unknown" if not right else "compound" if compound else edit(word, right)
         days = len({day(t) for t in times[word] if t})
         share = counts[word] / (counts[word] + (right_count or 0))
         # Misses on many days count most; spelling the word right far more often than wrong points to a slip.
         score = days * share ** 0.5 * (0.3 if kind in SLIPS else 0.15 if kind == "unknown" else 1)
-        also = ", ".join(f"{w} {n}" for w, n in others.items() if w != right)
+        also = ", ".join(f"{w} {n}" for w, n in others)
         rows.append((score, counts[word], f"{word} | {right or '?'} | {counts[word]}/{days}d | "
                                           f"{'-' if right_count is None else right_count} | {kind} | {also}"))
     rows.sort(reverse=True)
     os.makedirs(DIR, exist_ok=True)
     out = os.path.join(DIR, "candidates.txt")
-    with open(out, "w") as handle:
+    with open(out, "w", encoding="utf-8") as handle:
         handle.write("word | meant | wrong x / days | right x | edit | other words you type that it could be\n")
         handle.writelines(row[-1] + "\n" for row in rows)
     by_source = ", ".join(f"{name} {n:,}" for name, n in sources.most_common())
@@ -293,7 +334,7 @@ def show(args):
 
 
 def build(args):
-    with open(os.path.join(DIR, "lessons.json")) as handle:
+    with open(os.path.join(DIR, "lessons.json"), encoding="utf-8") as handle:
         plan = json.load(handle)
     times, sources, stamps = usage()
     problems, notes = [], []
@@ -349,9 +390,10 @@ def build(args):
     if problems:
         sys.exit("Fix lessons.json, then build again:\n  " + "\n  ".join(problems))
 
+    now = dt.datetime.now()
     data = {
         "stats": {
-            "generated": dt.datetime.now().strftime("%B %-d, %Y"),
+            "generated": f"{now:%B} {now.day}, {now.year}",
             "prompts": sum(sources.values()),
             "sources": dict(sources.most_common()),
             "first": day(min(stamps, default=0)),
@@ -360,16 +402,16 @@ def build(args):
         "lessons": sorted(lessons, key=lambda lesson: -lesson["weight"]),
         "slips": sorted(slips, key=lambda slip: -slip["wrong_count"]),
     }
-    with open(os.path.join(SKILL, "assets", "page.html")) as handle:
+    with open(os.path.join(SKILL, "assets", "page.html"), encoding="utf-8") as handle:
         page = handle.read()
     out = os.path.join(DIR, "index.html")
-    with open(out, "w") as handle:
+    with open(out, "w", encoding="utf-8") as handle:
         handle.write(page.replace("/*DATA*/", "const DATA = " + json.dumps(data, ensure_ascii=False).replace("</", "<\\/") + ";"))
     for note in notes:
         print("note:", note)
     print(f"{len(lessons)} words, {len(slips)} slips: {out}")
     if args.open:
-        subprocess.run(["open", out])
+        webbrowser.open(pathlib.Path(out).as_uri())
 
 
 def main():
@@ -383,6 +425,7 @@ def main():
     build_command.add_argument("--open", action="store_true", help="open it in the browser")
     build_command.set_defaults(run=build)
     args = parser.parse_args()
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # prompts hold any text; Windows pipes default to cp1252
     args.run(args)
 
 

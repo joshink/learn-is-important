@@ -1,14 +1,14 @@
 ---
 name: spelling-coach
-description: Finds the words the user keeps misspelling in the prompts they typed to coding agents (Claude Code, Codex and OpenCode on this Mac) and builds a page that teaches them, with the tricky letters highlighted, a memory hook for each word and a practice mode that says each word and has them type it. Use when the user asks which words they misspell or can't spell, wants to work on their spelling, wants a spelling list, quiz or flashcards from their own writing, or asks to refresh their spelling page.
-compatibility: macOS with python3 and Xcode's command line tools (swiftc).
+description: Finds the words the user keeps misspelling in the prompts they typed to coding agents (Claude Code, Codex and OpenCode on this computer) and builds a page that teaches them, with the tricky letters highlighted, a memory hook for each word and a practice mode that says each word and has them type it. Use when the user asks which words they misspell or can't spell, wants to work on their spelling, wants a spelling list, quiz or flashcards from their own writing, or asks to refresh their spelling page.
+compatibility: Python 3.9 or later, on macOS, Linux or Windows. Nothing else to install.
 ---
 
 # Spelling coach
 
 Find the words the user doesn't know how to spell, not every typo. Someone who types "seperate" on thirty different days doesn't know the word; someone who now and then types "teh" types fast. Most of the work is telling those apart, and skipping what a spell checker flags that isn't a mistake: tech words, names, shorthand.
 
-Run the script from this skill's folder. It keeps its files in `~/.claude/spelling-coach`.
+Run the script from this skill's folder, with `python3` (`python` on Windows). It keeps its files in `~/.claude/spelling-coach`.
 
 ## 1. Scan
 
@@ -16,7 +16,7 @@ Run the script from this skill's folder. It keeps its files in `~/.claude/spelli
 python3 scripts/spelling.py scan
 ```
 
-It reads only what the user typed (Claude Code's history and session transcripts, Codex's history, OpenCode's database), leaving out code, logs, links, pasted blocks and messages from other agents. Every word typed wrong at least twice goes past macOS's spell checker, which drops names typed in lowercase, brand casing (ios) and British spellings. It takes about 15 seconds; the first run also compiles a small Swift helper.
+It reads only what the user typed (Claude Code's history and session transcripts, Codex's history, OpenCode's database), leaving out code, logs, links, pasted blocks and messages from other agents. Every word typed at least twice is looked up in `assets/words.txt`: about 90,000 English words in American, British, Canadian and Australian spelling, names among them, plus abbreviations and tech words. Each word it lacks gets suggestions: words within two edits, and two words run together. It takes 5 to 15 seconds.
 
 It writes `candidates.txt`, strongest first:
 
@@ -34,7 +34,7 @@ Read the whole file. Most rows are not lessons.
 
 - **Lessons:** real words the user doesn't know how to spell, shown by misses on many days or by rarely typing the word right. Typical: an unstressed vowel (seperate, primative), single or double letters (accomodate, commited, begining), ie or ei (recieve), a letter you can't hear (enviroment), two words run together (eachother).
 - **Slips:** words the user knows (`right x` far above `wrong x`) where the edit is a swap, a neighbouring key or an extra keystroke (teh, converstion). Keep up to a dozen of the most repeated for a footnote.
-- **Skip the rest:** tech words, products, commands and identifiers (worktree, venv), even when the checker suggests splitting them; names; deliberate shorthand (gonna, pls); rows where you can't tell which word was meant.
+- **Skip the rest:** tech words, products, commands and identifiers (worktree, venv), even when the scan suggests splitting them; names; deliberate shorthand (gonna, pls); rows where you can't tell which word was meant.
 
 When the intended word is unclear (botton could be button or bottom), read the prompts that use it:
 

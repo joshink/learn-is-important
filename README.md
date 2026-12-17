@@ -10,11 +10,13 @@ This is a skill for Claude Code. It reads the prompts you typed to Claude Code, 
 
 ## Install
 
-You need a Mac (it uses the Mac's spell checker), Python 3 and Xcode's command line tools (`xcode-select --install`).
+You need Python 3.9 or later. It runs on macOS, Linux and Windows.
 
 ```sh
 git clone https://github.com/joshink/learn-is-important ~/.claude/skills/spelling-coach
 ```
+
+In Windows PowerShell, clone it to `$HOME\.claude\skills\spelling-coach`.
 
 ## Use
 
@@ -27,8 +29,8 @@ Ask Claude Code "which words do I misspell?" or run `/spelling-coach`. It:
 
 Ask again later to refresh the page. Your practice progress is kept.
 
-Everything runs on your Mac, and its files live in `~/.claude/spelling-coach`. The page holds words, counts and what Claude wrote for them, never your prompts. It's a single file, so you can send it to someone.
+Everything runs on your computer, and its files live in `~/.claude/spelling-coach`. The page holds words, counts and what Claude wrote for them, never your prompts. It's a single file, so you can send it to someone.
 
 ## License
 
-MIT
+MIT. The word list comes from [SCOWL](http://wordlist.aspell.net) and [cspell-dicts](https://github.com/streetsidesoftware/cspell-dicts); their licenses are in `assets/words-LICENSE.txt`.
