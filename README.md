@@ -1,0 +1,34 @@
+# learn is important
+
+Your coding agent understands "seperate" and "recieve" just fine, so nobody ever corrects you.
+
+This is a skill for Claude Code. It reads the prompts you typed to Claude Code, Codex and OpenCode and finds the words you get wrong again and again, leaving out one-off typos, tech words and names. Then it builds a page that teaches you those words:
+
+- the tricky letters highlighted
+- a memory hook for each word
+- a practice mode that says a word and has you type it
+
+## Install
+
+You need a Mac (it uses the Mac's spell checker), Python 3 and Xcode's command line tools (`xcode-select --install`).
+
+```sh
+git clone https://github.com/joshink/learn-is-important ~/.claude/skills/spelling-coach
+```
+
+## Use
+
+Ask Claude Code "which words do I misspell?" or run `/spelling-coach`. It:
+
+1. scans your prompts
+2. picks the words worth learning
+3. writes a hook for each word
+4. opens the page
+
+Ask again later to refresh the page. Your practice progress is kept.
+
+Everything runs on your Mac, and its files live in `~/.claude/spelling-coach`. The page holds words, counts and what Claude wrote for them, never your prompts. It's a single file, so you can send it to someone.
+
+## License
+
+MIT

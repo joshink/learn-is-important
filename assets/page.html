@@ -1,0 +1,600 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spelling book</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --paper: #faf9f5;
+  --ink: #20222b;
+  --body: #474b57;
+  --gray: #686b75;
+  --line: #dededb;
+  --ring: #8b909f;
+  --blue: #304fc4;
+  --wash: #e9edfb;
+  --stroke: #d3dfff;
+  --inverse: #fff;
+  --good: #137258;
+  --mint: #cef0df;
+  --bad: #b04436;
+  --rose: #f9ded7;
+  --serif: "New York", ui-serif, "Iowan Old Style", Georgia, serif;
+  --sans: -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #181a20;
+    --ink: #f3f1ec;
+    --body: #cdcdd1;
+    --gray: #aaadb9;
+    --line: #363941;
+    --ring: #797f90;
+    --blue: #a2b6ff;
+    --wash: #272f48;
+    --stroke: #354779;
+    --inverse: #121b38;
+    --good: #7adbb5;
+    --mint: #204a41;
+    --bad: #ffa493;
+    --rose: #582f30;
+  }
+}
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.5 var(--sans); -webkit-text-size-adjust: 100% }
+h1,h2,h3,p { margin: 0 }
+h1,h2,h3 { font-family: var(--serif); font-weight: 500; line-height: 1.15 }
+svg { display: block; flex: none }
+.icon { width: 1.25em; height: 1.25em; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round }
+button {
+  font: inherit; color: inherit; border: 0; margin: 0; padding: 0; background: transparent; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; gap: 9px; touch-action: manipulation;
+  transition: color .16s, background-color .16s, transform .16s, box-shadow .16s;
+}
+button:active { transform: scale(.97) }
+button:disabled { cursor: default; opacity: .6 }
+:focus-visible { outline: 3px solid var(--blue); outline-offset: 4px; border-radius: 4px }
+.primary {
+  font-weight: 600; line-height: 1.25; min-height: 52px; padding: 14px 25px; border-radius: 30px;
+  background: var(--blue); color: var(--inverse); box-shadow: 0 2px 4px #1c286317;
+}
+.primary:focus-visible { outline-width: 2px; outline-offset: 3px }
+@media (hover: hover) {
+  .primary:hover { transform: translateY(-2px); box-shadow: 0 5px 12px #1c286326 }
+  .primary:active { transform: translateY(0) scale(.98) }
+  .plain:hover,.tabs button:hover,.more:hover { color: var(--blue) }
+  .say:hover,.tool:hover { background: var(--stroke) }
+}
+main { width: min(984px, 88%); margin: auto; padding: 58px 0 80px }
+.masthead { display: flex; align-items: center; gap: 21px }
+.book { color: var(--blue); width: 84px; height: 72px; overflow: visible }
+h1 { font-size: 52px; letter-spacing: -.035em }
+#source { color: var(--gray); margin-top: 5px; font-size: 15px }
+#start { margin-left: auto; gap: 11px }
+#start .icon { width: 21px; height: 21px }
+.bar { display: flex; align-items: center; justify-content: space-between; margin-top: 40px; border-bottom: 1px solid var(--line) }
+.tabs { display: flex; gap: 32px }
+.tabs button { position: relative; padding: 16px 0; color: var(--gray); font-weight: 550; gap: 8px; font-size: 15px }
+.tabs span { font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums; padding: 1px 7px; border-radius: 14px; background: #88889317 }
+.tabs [aria-pressed=true] { color: var(--blue) }
+.tabs [aria-pressed=true] span { background: var(--wash) }
+.tabs [aria-pressed=true]::after { content:""; position: absolute; inset: auto 0 -1px; height: 3px; background: currentColor; border-radius: 3px }
+.guide,.progress { display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--gray) }
+.dots { display: inline-flex; align-items: center; gap: 6px }
+.dots i { width: 11px; height: 11px; border-radius: 50%; border: 1.4px solid var(--ring) }
+.dots i.filled { border-color: transparent; background: var(--blue) }
+.guide .dots { gap: 4px }
+.guide i { width: 8px; height: 8px }
+.lesson {
+  display: grid; grid-template-columns: 36% 1fr; gap: 4%; padding: 35px 0 36px;
+  border-bottom: 1px solid var(--line); overflow-wrap: anywhere;
+}
+.term { display: flex; flex-direction: column; align-items: flex-start }
+.title { display: flex; align-items: center; gap: 14px; max-width: 100% }
+.word { font: 500 clamp(36px, 4vw, 48px)/1.14 var(--serif); letter-spacing: -.015em }
+mark { position: relative; color: var(--blue); background: none; isolation: isolate }
+mark::before,.compare s::before {
+  content:""; position: absolute; z-index: -1; background: var(--stroke); inset: auto -.035em .25em;
+  height: .45em; border-radius: .04em .03em .06em .025em; transform: rotate(-3deg);
+}
+.space { display: inline-block; width: .38em; white-space: pre }
+.space::before { height: .14em; bottom: .09em; border-radius: .03em; border: solid currentColor; border-width: 0 .033em .033em; background: transparent; transform: none }
+.say { flex: none; border-radius: 50%; background: var(--wash); color: var(--blue); width: 36px; height: 36px; position: relative; margin-top: 6px }
+.say::after { content:""; position: absolute; inset: -4px }
+.syllables { color: var(--gray); margin-top: 8px; font-size: 16px; letter-spacing: .055em; white-space: pre-wrap }
+.term .progress { margin-top: 21px }
+.progress.learned,.recent { color: var(--good); font-size: 14px; font-weight: 550 }
+.learned .dots .filled { background: var(--good) }
+.teaching { padding-top: 6px; min-width: 0 }
+.hook { font: 500 22px/1.33 var(--serif); letter-spacing: -.012em; text-wrap: pretty }
+.why { color: var(--body); margin-top: 9px; line-height: 1.55; text-wrap: pretty }
+.history { margin-top: 18px; font-size: 14px; color: var(--gray); line-height: 1.65; display: flex; gap: 3px 12px; flex-wrap: wrap; align-items: baseline }
+s { text-decoration-color: var(--gray); text-decoration-thickness: 1px }
+.more { font-size: .95em; min-height: 24px; margin-left: 4px; gap: 2px; font-weight: 550; color: var(--body); vertical-align: baseline }
+.more .icon { width: 14px; height: 14px; align-self: center }
+.more[aria-expanded=true] .icon { transform: rotate(180deg) }
+.times::before { content: "·"; padding-right: 12px }
+.history:has(.more[aria-expanded=true]) .times::before { display: none }
+.recent { margin-top: 7px }
+.empty { text-align: center; padding: 90px 0; color: var(--gray) }
+.empty h2 { font-size: 32px; color: var(--ink); margin-bottom: 10px }
+#slipSection { padding: 52px 0; color: var(--gray) }
+#slipSection h2 { color: var(--ink); font-size: 32px; letter-spacing: -.025em; margin-bottom: 6px }
+#slips { margin: 24px 0 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 9px 40px; font-size: 14px; overflow-wrap: anywhere }
+#slips span { color: var(--body); font-weight: 550 }
+footer { font-size: 13px; color: var(--gray); padding-top: 24px; border-top: 1px solid var(--line); line-height: 1.7 }
+@media (max-width: 970px) {
+  main { width: 91% }
+  .lesson { grid-template-columns: 38% 1fr; gap: 3% }
+  .word { font-size: 4.05vw }
+  .times::before { display: none }
+  .times { width: 100% }
+  .title { gap: 10px }
+}
+@media (max-width: 760px) {
+  main { width: min(89%, 550px); padding: 32px 0 52px }
+  .masthead { gap: 14px; flex-wrap: wrap }
+  h1 { font-size: clamp(32px,9.7vw,42px) }
+  .book { width: 60px; height: 54px }
+  #source { margin-top: 3px; font-size: 14px }
+  #start { width: 100%; min-height: 48px; margin-top: 10px }
+  .bar { flex-direction: column-reverse; align-items: stretch; margin-top: 12px; gap: 12px }
+  .tabs { justify-content: space-between; gap: 6px }
+  .tabs button { gap: 6px; font-size: 14px }
+  .guide { justify-content: center; font-size: 13px }
+  .guide i { width: 7px; height: 7px }
+  .lesson { display: block; padding: 26px 0 28px }
+  .term { display: grid; align-items: center; grid-template-columns: 1fr auto; gap: 6px 8px }
+  .title { grid-column: 1/-1; gap: 13px }
+  .say { width: 34px; height: 34px }
+  .word { font-size: clamp(34px, 10.7vw, 46px) }
+  .syllables { margin: 0; font-size: 15px }
+  .term .progress { margin: 0; grid-column: 2; justify-self: end }
+  .teaching { padding-top: 18px }
+  .hook { font-size: 21px }
+  .why { font-size: 15px; margin-top: 7px; line-height: 1.5 }
+  .history { margin-top: 13px; gap: 1px }
+  #slips { grid-template-columns: 1fr }
+  #slipSection { padding: 36px 0 }
+}
+@media (max-width: 365px) {
+  .book { width: 44px }
+  .masthead { gap: 10px }
+  #source,.tabs span { font-size: 12px }
+}
+
+html:has(dialog[open]) { overflow: hidden }
+dialog { border: 0; padding: 0; margin: 0; background: var(--paper); color: var(--ink); width: 100%; height: 100%; max-width: none; max-height: none; overscroll-behavior: contain }
+dialog::backdrop { background: var(--paper) }
+.room { width: min(984px, 88%); min-height: 100%; margin: auto; display: flex; flex-direction: column }
+.top { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 34px 0; gap: 20px }
+.brand { display: flex; align-items: center; gap: 12px; font: 500 26px var(--serif); letter-spacing: -.025em }
+.brand .book { width: 46px; height: 40px }
+#meter { display: flex; align-items: center; gap: 14px; font-size: 14px; font-variant-numeric: tabular-nums; color: var(--gray) }
+#steps { display: flex; gap: 5px }
+#steps i { border-radius: 8px; background: var(--line); height: 5px; width: 20px; transition: background .3s }
+#steps .filled { background: var(--blue) }
+.plain { color: var(--gray); font-size: 15px; font-weight: 500; min-height: 44px; padding: 0 10px }
+#close { justify-self: end; gap: 5px }
+.stage { width: min(100%, 680px); margin: auto; text-align: center; padding: 28px 0 13vh; overflow-wrap: anywhere }
+.prompt { font: 500 36px/1.38 var(--serif); letter-spacing: -.02em; text-wrap: balance }
+.blank { display: inline-block; width: 3.3em; border-bottom: 2px solid var(--blue) }
+.tools { display: flex; justify-content: center; gap: 10px; margin-top: 30px }
+.tool { min-height: 44px; padding: 10px 18px; border-radius: 24px; gap: 8px; font: 550 15px var(--sans); color: var(--blue); background: var(--wash) }
+.tool small { font-weight: 400; color: var(--gray); font-size: .9em }
+#write { position: relative; margin: 40px auto 0; width: min(100%, 470px) }
+#answer { width: 100%; padding: 8px 0; font: 500 42px/1.25 var(--serif); color: var(--ink); background: transparent; text-align: center; border: 0; border-bottom: 2px solid var(--ring); border-radius: 0; caret-color: var(--blue); outline: none; appearance: none }
+#answer:focus { border-color: var(--blue); box-shadow: 0 2px var(--stroke) }
+#answer::placeholder { color: var(--gray); font-size: .74em; font-style: italic }
+#answer:placeholder-shown { caret-color: transparent }
+#peekWord { pointer-events: none; position: absolute; inset: 0; display: grid; place-content: center; font: 500 42px/1.15 var(--serif) }
+#answer[readonly] { color: transparent; caret-color: transparent }
+#answer[readonly]::placeholder { color: transparent }
+.stage .primary { min-width: 158px; margin-top: 38px; gap: 14px }
+.verdict { display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 21px; font-weight: 600; color: var(--good) }
+.verdict.bad { color: var(--bad) }
+.seal { width: 34px; height: 34px; overflow: visible; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 2.4 }
+.seal path { stroke-dasharray: 100; stroke-dashoffset: 0; animation: draw .48s ease-out }
+.reveal { font: 500 clamp(44px,6.5vw,82px)/1.18 var(--serif); letter-spacing: -.024em; margin: 20px 0 18px; animation: settle .38s ease-out }
+.reveal mark,.correct mark { color: var(--good) }
+.reveal mark::before,.correct mark::before { background: var(--mint); animation: sweep .42s ease-out both }
+#feedback .progress { justify-content: center }
+#feedback .filled { background: var(--good) }
+#feedback .filled:not(:has(+ .filled)),.earned .seal { animation: pop .5s ease-out }
+#feedback .earned ~ .progress i { animation: pop .42s ease-out .1s }
+#feedback .earned ~ .progress i:nth-child(2) { animation-delay: .2s }
+#feedback .earned ~ .progress i:nth-child(3) { animation-delay: .3s }
+.note { font-size: 15px; color: var(--gray); margin-top: 12px }
+#feedback .hook { font-size: 25px; margin: 34px auto 0; max-width: 40ch; text-wrap: balance }
+#feedback .why { margin: 10px auto 0; max-width: 56ch; text-wrap: balance }
+.compare { margin: 26px auto 0; display: grid; grid-template-columns: auto minmax(0,1fr); text-align: left; align-items: baseline; width: fit-content; gap: 6px 24px }
+.compare dt { color: var(--gray); font-size: 15px }
+.compare dd { margin: 0; font: 500 48px/1.18 var(--serif); white-space: pre-wrap }
+.compare s { position: relative; isolation: isolate; color: var(--bad); text-decoration-color: currentColor; text-decoration-thickness: .05em }
+.compare s::before { background: var(--rose) }
+.correct mark { font-weight: 600 }
+.finish .book { width: 110px; height: 94px; margin: 0 auto 22px; animation: settle .42s ease-out }
+.finish h2 { letter-spacing: -.035em; font-size: 50px; margin-bottom: 22px }
+.finish p { color: var(--body); font-size: 18px; line-height: 1.7 }
+.finish strong { color: var(--ink); font-weight: 600 }
+.finish .plain { display: flex; margin: 12px auto 0 }
+@media (max-width: 760px) {
+  .top { grid-template-columns: auto 1fr auto; gap: 12px; padding: 18px 0 }
+  .brand .book { width: 40px }
+  .brand span,#close span { display: none }
+  #close { padding: 0; width: 40px }
+  #close .icon { width: 24px; height: 24px }
+  #meter { gap: 8px; justify-self: center; flex-direction: column-reverse; font-size: 13px }
+  #steps { gap: 3px }
+  #steps i { width: 3.4vw; height: 4px }
+  .stage { padding: 18px 0 11vh }
+  .prompt { font-size: 27px; line-height: 1.36 }
+  .tools { margin-top: 23px }
+  #write { margin-top: 28px }
+  #answer,#peekWord { font-size: clamp(28px, 9vw, 40px) }
+  .stage .primary { margin-top: 30px; min-height: 48px }
+  .reveal { font-size: clamp(40px, 13vw, 62px) }
+  .compare { gap: 12px }
+  .compare dd { font-size: clamp(26px, 8vw, 40px) }
+  .compare dt { font-size: 13px }
+  #feedback .hook { font-size: 22px; margin-top: 26px }
+  .finish h2 { font-size: 39px }
+}
+@media (max-height: 640px), (pointer: coarse) {
+  .stage:has(#ask:not([hidden])) { margin-top: clamp(8px, 5vh, 64px) }
+  .tools,#write { margin-top: 17px }
+  #check { margin-top: 24px }
+}
+@keyframes draw { from { stroke-dashoffset: 100 } }
+@keyframes settle { from { opacity: .2; transform: translateY(-9px) } 65% { transform: translateY(2px) } }
+@keyframes pop { 50% { transform: scale(1.25) } }
+@keyframes sweep { from { clip-path: inset(0 100% 0 0) } to { clip-path: inset(0) } }
+@media (prefers-reduced-motion: reduce) {
+  *,*::before,*::after { transition: none !important; animation: none !important }
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" style="position:absolute">
+  <defs>
+    <symbol id="book" viewBox="0 0 96 78">
+      <g transform="rotate(-7 48 39)" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round">
+        <path fill="currentColor" stroke-width="3" d="M4 19Q26 14 48 29Q69 15 91 20L92 64Q67 60 50 71L45 71Q30 61 4 64Z"/>
+        <g fill="var(--paper)" stroke-width="2.1">
+          <path d="M8 14Q28 12 48 28Q67 13 88 15L89 60Q66 57 48 68Q32 57 7 60Z"/>
+          <path d="M12 9Q32 9 48 25Q65 10 85 9L85 56Q64 56 48 67Q31 55 11 56Z"/>
+          <path d="M17 5Q36 7 48 24L48 66Q36 51 16 51Z"/>
+          <path d="M48 24Q61 7 78 5L79 51Q61 52 48 66Z"/>
+        </g>
+        <g fill="none" stroke-width="1.6">
+          <path d="M24 17Q33 19 41 27M24 23Q33 25 41 33M24 29Q30 30 35 34M55 27Q63 19 72 17M55 33Q63 25 72 23M55 39Q60 34 66 32"/>
+        </g>
+        <path fill="currentColor" stroke="var(--paper)" stroke-width="1.5" d="M64 42L72 39L72 73L68 69L64 75Z"/>
+      </g>
+    </symbol>
+    <symbol id="speaker" viewBox="0 0 24 24">
+      <path d="M11 4.5 6 9H2.5v6H6l5 4.5zM15.2 8.5a5 5 0 0 1 0 7M18.2 5.3a9 9 0 0 1 0 13.4"/>
+    </symbol>
+    <symbol id="enter" viewBox="0 0 24 24"><path d="M20 5v7a2 2 0 0 1-2 2H4m5-5-5 5 5 5"/></symbol>
+  </defs>
+</svg>
+<main>
+  <header class="masthead">
+    <svg class="book" aria-hidden="true"><use href="#book"/></svg>
+    <div><h1>Spelling book</h1><p id="source"></p></div>
+    <button class="primary" id="start" aria-haspopup="dialog">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m4 15 11.8-11.8a2.2 2.2 0 0 1 3.2 0L20.8 5a2.2 2.2 0 0 1 0 3.2L9 20l-6.5 1.5L4 15Zm9.5-9.5 5 5M4 15l5 5"/></svg>
+      <span id="startText"></span>
+    </button>
+  </header>
+  <div class="bar">
+    <div class="tabs" role="group" aria-label="Show words">
+      <button data-view="learn" aria-pressed="true">To learn <span></span></button>
+      <button data-view="learned" aria-pressed="false">Learned <span></span></button>
+      <button data-view="all" aria-pressed="false">All <span></span></button>
+    </div>
+    <p class="guide"><span class="dots" aria-hidden="true"><i class="filled"></i><i class="filled"></i><i class="filled"></i></span>Three right in a row to learn a word</p>
+  </div>
+  <section id="lessons" aria-label="Words"></section>
+  <section id="slipSection" hidden>
+    <h2>Finger slips</h2>
+    <p>Words you know, even when your fingers get ahead of you.</p>
+    <ul id="slips"></ul>
+  </section>
+  <footer><p id="details"></p><p id="privacy">Your progress is saved in this browser.</p></footer>
+</main>
+
+<dialog id="practice" aria-label="Spelling practice">
+  <div class="room">
+    <header class="top">
+      <div class="brand"><svg class="book" aria-hidden="true"><use href="#book"/></svg><span>Practice</span></div>
+      <div id="meter"><div id="steps" aria-hidden="true"></div><span id="count"></span></div>
+      <button class="plain" id="close" aria-label="Close practice"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14M5 19 19 5"/></svg><span>Close</span></button>
+    </header>
+    <div class="stage">
+      <form id="ask" autocomplete="off">
+        <p class="prompt" id="sentence"></p>
+        <div class="tools">
+          <button class="tool" id="hear" type="button"><svg class="icon" aria-hidden="true"><use href="#speaker"/></svg>Hear it</button>
+          <button class="tool" id="peek" type="button"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M1.5 12S5 4.8 12 4.8 22.5 12 22.5 12 19 19.2 12 19.2 1.5 12 1.5 12Z"/><circle cx="12" cy="12" r="3.2"/></svg>Peek <small>2s</small></button>
+        </div>
+        <div id="write">
+          <input id="answer" placeholder="Type the word" aria-label="Type the word" aria-describedby="sentence" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" required>
+          <div id="peekWord" aria-live="polite"></div>
+        </div>
+        <button class="primary" id="check">Check <svg class="icon" aria-hidden="true"><use href="#enter"/></svg></button>
+      </form>
+      <div id="feedback" role="status" aria-live="polite" aria-atomic="true"></div>
+      <button id="next" class="primary" hidden><span></span><svg class="icon" aria-hidden="true"><use href="#enter"/></svg></button>
+      <div class="finish" hidden>
+        <svg class="book" aria-hidden="true"><use href="#book"/></svg>
+        <h2>Round complete</h2>
+        <p id="score"></p><p id="learned"></p>
+        <button id="again" class="primary" aria-describedby="score learned">Another round</button>
+        <button id="back" class="plain">Back to the list</button>
+      </div>
+    </div>
+  </div>
+</dialog>
+
+<script>
+"use strict";
+/*DATA*/
+const $ = s => document.querySelector(s);
+const STORE = "spelling-coach:v1";
+const GOAL = 3, SESSION = 10;
+const lessons = DATA.lessons;
+const progress = Object.create(null);
+try { Object.assign(progress, JSON.parse(localStorage.getItem(STORE))); } catch {}
+function save() {
+  try { localStorage.setItem(STORE, JSON.stringify(progress)); }
+  catch { $("#privacy").textContent = "Progress is only available until you close this page."; }
+}
+const streak = word => progress[word]?.streak || 0;
+const learned = lesson => streak(lesson.word) >= GOAL;
+const learnedCount = () => lessons.filter(learned).length;
+const esc = value => String(value).replace(/[&<>"']/g, c =>
+  ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+const highlight = letters => letters === " " ? '<mark class="space"> </mark>' : `<mark>${esc(letters)}</mark>`;
+const trap = lesson => lesson.trap.split(/\[([^\]]+)\]/).map((s,i) => i%2 ? highlight(s) : esc(s)).join("");
+const date = (day, fields) => new Date(day+"T12:00:00").toLocaleDateString("en-US", fields);
+const month = day => date(day,{month:"short",year:"numeric"});
+const today = () => new Date().toLocaleDateString("en-CA"); // YYYY-MM-DD, local
+window.speechSynthesis?.getVoices(); // Let the browser load installed voices before the first tap.
+function say(word) {
+  if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) return;
+  speechSynthesis.cancel();
+  const voices = speechSynthesis.getVoices().filter(v => v.localService && v.lang.replace("_","-") === "en-US");
+  const voice = voices.find(v => v.default) || voices[0];
+  const utterance = new SpeechSynthesisUtterance(word);
+  if (voice) utterance.voice = voice;
+  utterance.lang = "en-US";
+  utterance.rate = .85;
+  speechSynthesis.speak(utterance);
+}
+
+let view = "learn";
+const stats = DATA.stats;
+$("#source").textContent = `${lessons.length} words from ${stats.prompts.toLocaleString("en-US")} prompts`;
+const sources = Object.entries(stats.sources).map(([name,n]) => `${name} (${n.toLocaleString("en-US")})`);
+$("#details").textContent = `${month(stats.first)} – ${month(stats.last)} · ${sources.join(", ")} · Generated ${stats.generated}`;
+$("#slipSection").hidden = !DATA.slips.length;
+$("#slips").innerHTML = DATA.slips.map(s =>
+  `<li>${s.misspellings.map(w => `<s>${esc(w)}</s>`).join(", ")} → <span>${esc(s.word)}</span> · ${esc(s.wrong_count)}×</li>`).join("");
+
+function dots(word, review = false) {
+  const n = Math.min(streak(word), GOAL);
+  const label = n === GOAL ? (review ? "Three in a row" : "Learned") : `${n} of ${GOAL} in a row`;
+  const visible = review || n === GOAL;
+  const circles = Array.from({length:GOAL}, (_,i) => `<i class="${i<n ? "filled" : ""}"></i>`).join("");
+  return `<span class="progress${n === GOAL ? " learned" : ""}" title="${label}">
+    <span class="dots" role="img" aria-hidden="${visible}" aria-label="${label}">${circles}</span>${visible ? label : ""}
+  </span>`;
+}
+function historyLine(l) {
+  const wrongs = list => list.map(w => `<s title="${esc(w.count)}×">${esc(w.spelling)}</s>`).join(", ");
+  const extra = l.wrong.length - 2;
+  const more = extra > 0 ? `<span hidden>, ${wrongs(l.wrong.slice(2))}</span>
+    <button class="more" aria-expanded="false"><span>+${extra} more</span><svg class="icon" aria-hidden="true" viewBox="0 0 20 20"><path d="m5 8 5 5 5-5"/></svg></button>` : "";
+  return `<div class="history"><span>You type ${wrongs(l.wrong.slice(0,2))}${more}</span>
+    <span class="times">${esc(l.wrong_count)}× on ${esc(l.wrong_days)} ${l.wrong_days === 1 ? "day" : "days"}, last ${date(l.last_wrong,{month:"short",day:"numeric"})}</span></div>`;
+}
+const hook = l => `<p class="hook">${esc(l.hook)}</p>`;
+const why = l => l.why ? `<p class="why">${esc(l.why)}</p>` : "";
+function entry(l) {
+  return `<article class="lesson">
+    <div class="term">
+      <div class="title">
+        <h2 class="word">${trap(l)}</h2>
+        <button class="say" data-word="${esc(l.word)}" aria-label="Hear ${esc(l.word)}"><svg class="icon" aria-hidden="true"><use href="#speaker"/></svg></button>
+      </div>
+      ${l.syllables ? `<p class="syllables">${esc(l.syllables).replaceAll("·"," · ")}</p>` : ""}
+      ${dots(l.word)}
+    </div>
+    <div class="teaching">
+      ${hook(l)}${why(l)}${historyLine(l)}
+      ${l.right_since_last_wrong >= 3 ? `<p class="recent">Right ${esc(l.right_since_last_wrong)}× since your last miss</p>` : ""}
+    </div>
+  </article>`;
+}
+function renderList() {
+  const count = learnedCount(), left = lessons.length - count;
+  const counts = {learn:left, learned:count, all:lessons.length};
+  for (const button of document.querySelectorAll(".tabs button")) {
+    button.setAttribute("aria-pressed", button.dataset.view === view);
+    button.firstElementChild.textContent = counts[button.dataset.view];
+  }
+  const n = Math.min(SESSION, left || count);
+  $("#start").disabled = !n;
+  $("#startText").textContent = left ? `Practice ${n} ${n===1 ? "word" : "words"}` : "Practice again";
+  const shown = lessons.filter(l => view === "all" || learned(l) === (view === "learned"));
+  $("#lessons").innerHTML = shown.length ? shown.map(entry).join("") : `<div class="empty">${view === "learned" ?
+    "<h2>Your learned words will appear here</h2>Get a word right three times in a row to learn it." :
+    "<h2>All words learned</h2>You can still practice to keep them fresh."}</div>`;
+}
+for (const button of document.querySelectorAll(".tabs button")) {
+  button.onclick = () => { view = button.dataset.view; renderList(); };
+}
+$("#lessons").onclick = e => {
+  const button = e.target.closest("button");
+  if (!button) return;
+  if (button.matches(".say")) return say(button.dataset.word);
+  const extra = button.previousElementSibling;
+  extra.hidden = !extra.hidden;
+  button.setAttribute("aria-expanded", !extra.hidden);
+  button.firstElementChild.textContent = extra.hidden ? `+${extra.childElementCount} more` : "Show less";
+};
+renderList();
+
+const dialog = $("#practice"), ask = $("#ask"), input = $("#answer"), feedback = $("#feedback");
+let queue, current, total, firstTry, peeked, peekTimer;
+function start() {
+  const todo = lessons.filter(l => !learned(l));
+  const pool = todo.length ? todo : lessons.slice();
+  queue = pool.sort((a,b) => streak(a.word)-streak(b.word) || b.weight-a.weight)
+    .slice(0,SESSION).map(lesson => ({lesson, first:true, repeatedPeek:false}));
+  total = queue.length;
+  for (let i = total-1; i>0; i--) {
+    const j = Math.floor(Math.random()*(i+1));
+    [queue[i],queue[j]] = [queue[j],queue[i]];
+  }
+  firstTry = 0;
+  $(".finish").hidden = true;
+  $("#steps").innerHTML = "<i></i>".repeat(total);
+  if (!dialog.open) dialog.showModal();
+  next();
+}
+function meter(left) {
+  $("#count").textContent = `${total-left} of ${total} complete`;
+  $("#steps").childNodes.forEach((step,i) => step.classList.toggle("filled",i < total-left));
+}
+function focusOn(el) {
+  dialog.scrollTop = 0;
+  el.focus({preventScroll:true});
+}
+function next() {
+  feedback.replaceChildren();
+  $("#next").hidden = true;
+  meter(queue.length);
+  if (!queue.length) return finish();
+  current = queue.shift();
+  const {word, sentence} = current.lesson;
+  const [before,after] = sentence.split("___");
+  $("#sentence").innerHTML = `${esc(before)}<span class="blank" role="img" aria-label="blank"></span>${esc(after)}`;
+  peeked = false;
+  ask.hidden = false;
+  input.value = "";
+  focusOn(input);
+  say(word);
+}
+function cover() {
+  clearTimeout(peekTimer);
+  input.readOnly = false;
+  $("#peekWord").replaceChildren();
+  $("#peek").disabled = $("#check").disabled = false;
+}
+$("#peek").onclick = () => {
+  peeked = true;
+  input.readOnly = true;
+  $("#peek").disabled = $("#check").disabled = true;
+  $("#peekWord").innerHTML = `<div>${trap(current.lesson)}</div>`;
+  peekTimer = setTimeout(() => { cover(); input.focus(); }, 2000);
+};
+$("#hear").onclick = () => { say(current.lesson.word); input.focus(); };
+$("#start").onclick = $("#again").onclick = start;
+$("#close").onclick = $("#back").onclick = () => dialog.close();
+dialog.onclose = () => {
+  cover();
+  window.speechSynthesis?.cancel();
+  renderList();
+};
+$("#next").onclick = next;
+dialog.addEventListener("keydown", e => {
+  if (e.key === "Enter" && e.repeat) e.preventDefault();
+});
+ask.onsubmit = e => {
+  e.preventDefault();
+  const typed = input.value.trim();
+  if (input.readOnly || ask.hidden) return;
+  if (!typed) { input.value = ""; input.reportValidity(); return; }
+  const l = current.lesson, word = l.word;
+  const right = typed.toLowerCase() === word.toLowerCase();
+  const p = {streak:0, right:0, wrong:0, ...progress[word]};
+  const repeat = peeked && !current.repeatedPeek;
+  // Only a clean first try counts: right after a miss or a peek, the answer is still in short-term memory.
+  const clean = current.first && !peeked;
+  if (right) {
+    p.right++;
+    if (clean) {
+      p.streak++;
+      firstTry++;
+    } else if (repeat) {
+      current.repeatedPeek = true;
+      queue.push(current);
+    }
+  } else {
+    p.streak = 0;
+    p.wrong++;
+    queue.splice(2,0,current);
+  }
+  current.first = false;
+  p.last = today();
+  progress[word] = p;
+  save();
+
+  ask.hidden = true;
+  meter(queue.length);
+  const earned = right && !peeked && p.streak === GOAL;
+  const icon = `<svg viewBox="0 0 36 36" class="seal" aria-hidden="true"><path pathLength="100" d="${right ?
+    "M31 14a14 14 0 1 1-7-9M10 17l7 7L32 6" : "M32 18a14 14 0 1 1-28 0 14 14 0 0 1 28 0M13 13l10 10m0-10L13 23"}"/></svg>`;
+  if (right) {
+    feedback.innerHTML = `<h2 class="verdict${earned ? " earned" : ""}">${icon}${earned ? "Word learned!" : "Right."}</h2>
+      <p class="reveal">${trap(l)}</p>${dots(word,true)}
+      ${peeked ? `<p class="note">A peek leaves your streak unchanged.${repeat ? " You’ll see this word again." : ""}</p>` :
+        clean ? "" : `<p class="note">Only first tries count toward the streak.</p>`}
+      ${hook(l)}`;
+  } else {
+    const diff = compare(typed,word);
+    feedback.innerHTML = `<h2 class="verdict bad">${icon}Not quite.</h2>
+      <dl class="compare"><dt>You wrote</dt><dd>${diff.typed}</dd><dt>Correct</dt><dd class="correct">${diff.correct}</dd></dl>
+      ${hook(l)}${why(l)}<p class="note">You’ll see this word again.</p>`;
+  }
+  $("#next span").textContent = queue.length ? "Next word" : "Finish";
+  $("#next").hidden = false;
+  focusOn($("#next"));
+};
+
+// Strike the letters to cut from what was typed and mark the ones it missed.
+function compare(typed,target) {
+  const a = Array.from(typed), b = Array.from(target);
+  const same = (i,j) => a[i].toLowerCase() === b[j].toLowerCase();
+  let i = a.length, j = b.length;
+  const d = Array.from({length:i+1}, (_,r) => Array.from({length:j+1}, (_,c) => r+c));
+  for (let r=1; r<=i; r++) for (let c=1; c<=j; c++)
+    d[r][c] = Math.min(d[r-1][c]+1,d[r][c-1]+1,d[r-1][c-1]+(same(r-1,c-1) ? 0 : 1));
+  const cuts = [], adds = [];
+  while (i || j) {
+    if (i && j && same(i-1,j-1)) {
+      cuts.push(esc(a[--i]));
+      adds.push(esc(b[--j]));
+    } else if (i && j && d[i][j] === d[i-1][j-1]+1) {
+      cuts.push(`<s>${esc(a[--i])}</s>`);
+      adds.push(highlight(b[--j]));
+    } else if (i && d[i][j] === d[i-1][j]+1) {
+      cuts.push(`<s>${esc(a[--i])}</s>`);
+    } else adds.push(highlight(b[--j]));
+  }
+  return {typed:cuts.reverse().join(""), correct:adds.reverse().join("")};
+}
+function finish() {
+  $("#score").innerHTML = `<strong>${firstTry} of ${total}</strong> right the first time`;
+  $("#learned").innerHTML = `<strong>${learnedCount()} of ${lessons.length}</strong> words learned`;
+  $(".finish").hidden = false;
+  focusOn($("#again"));
+}
+</script>
+</body>
+</html>
